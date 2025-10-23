@@ -99,14 +99,6 @@ export const login = async (req, res) => {
   }
 };
 
-/**
- * Refresh flow:
- * - Client sends { token: <refreshToken> }
- * - Verify token signature
- * - Look up a UserSession record with that refresh token and not revoked
- * - If found, optionally rotate refresh token: issue new refresh token, update session.refreshToken
- * - Return new access token (and rotated refresh token if rotating)
- */
 export const refreshToken = async (req, res) => {
   try {
     const { token } = req.body;
@@ -122,8 +114,6 @@ export const refreshToken = async (req, res) => {
     // find session by token
     const session = await UserSession.findOne({ where: { refreshToken: token, revoked: false } });
     if (!session) return res.status(403).json({ message: "Refresh token revoked or not found" });
-
-    // optionally ensure session.expiresAt > now
 
     // issue new access token, optionally rotate refresh token
     const accessToken = jwt.sign({ id: decoded.id, email: decoded.email }, ACCESS_TOKEN_SECRET, {
@@ -145,11 +135,6 @@ export const refreshToken = async (req, res) => {
   }
 };
 
-/**
- * Logout (single session): client must send Authorization: Bearer <accessToken>
- * and also send body { refreshToken } or we can remove session by accessToken -> user id and refresh token lookup.
- * We'll prefer to revoke by refresh token if provided, otherwise by user+ip+device heuristics.
- */
 export const logout = async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
